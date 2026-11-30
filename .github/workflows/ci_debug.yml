@@ -18,6 +18,9 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
       - name: Install system dependencies
         run: |
           sudo apt update
@@ -30,14 +33,23 @@ jobs:
             libglu1-mesa-dev \
             valgrind
 
+      - name: Cache VTK dependency
+        id: cache-vtk
+        uses: actions/cache@v6
+        with:
+          path: ${{ github.workspace}}/vtk-install
+          key: ${{ runner.os }}-vtk-v9.7.2
+          id: cache-vtk
+
       - name: Install VTK from source
+        if: steps.cache-vtk.outputs.cache-hit != 'true'
         run: |
-          git clone --depth 1 https://github.com/Kitware/VTK.git
+          git clone --depth 1 --branch v9.7.2 https://github.com/Kitware/VTK.git
           mkdir vtk-build
           cd vtk-build
           cmake ../VTK \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DCMAKE_INSTALL_PREFIX=${{ github.workspace}}/vtk-install \
 
           make -j$(nproc)
           sudo make install
@@ -59,14 +71,12 @@ jobs:
         run: |
           sudo apt-get install libxml2-dev
 
-      - name: Checkout code
-        uses: actions/checkout@v4
-
       - name: Configure for Debug build
         run: |
             cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Debug \
-            -DCMAKE_CXX_FLAGS="-O0 -g -Wall"
+            -DCMAKE_CXX_FLAGS="-O0 -g -Wall" \
+            -DCMAKE_PREFIX_PATH="${{ github.workspace}}/vtk-install"
 
       - name: Compile
         run: |
