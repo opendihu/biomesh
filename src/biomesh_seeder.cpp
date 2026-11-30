@@ -99,12 +99,12 @@ seeder::generate_seeds (const vector_field &vfield, seed_plane &splane)
 seeder::iterator
 seeder::begin ()
 {
-  return iterator (&m_seeds[0]);
+  return iterator (m_seeds.data ());
 }
 
 seeder::iterator
 seeder::end ()
 {
-  return iterator (&m_seeds[m_seed_count]);
+  return iterator (m_seeds.data () + m_seeds.size ());
 }
 }
