@@ -58,6 +58,6 @@ target_link_libraries(biomesh PUBLIC
                            ${VTK_LIBRARIES}
                            Eigen3::Eigen
                            ${JSONCPP_LIBRARIES}
-                           ${LIBXML2_LIBRARIES}
+                           LibXml2::LibXml2
                            Boost::boost
                      )
