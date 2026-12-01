@@ -102,7 +102,7 @@ f.generate_fiber_grid (field);
    - The file path to configuration file. In this context the file path to ```fiber_config.xml```
 
 ### Step 3:
-Write the 1D fiber grid to files. There are two possibilites:
+Write the 1D fiber grid to files. There are two possibilities:
    - **JSON:**  
 ```bash
 json_parser jp1;
