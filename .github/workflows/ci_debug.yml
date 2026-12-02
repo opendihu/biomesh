@@ -2,6 +2,7 @@ name: CI for debug builds
 
 on:
   push:
+    branches: [develop, main]
     paths:
       - "**/CMakeLists.txt"
       - "**.cmake"
@@ -13,74 +14,72 @@ on:
   release:
     types: [published]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Install system dependencies
-        run: |
-          sudo apt update
-          sudo apt install -y \
-            build-essential \
-            cmake \
-            git \
-            libxt-dev \
-            libgl1-mesa-dev \
-            libglu1-mesa-dev \
-            valgrind
-
-      - name: Install VTK from source
-        run: |
-          git clone --depth 1 https://github.com/Kitware/VTK.git
-          mkdir vtk-build
-          cd vtk-build
-          cmake ../VTK \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=/usr/local \
-
-          make -j$(nproc)
-          sudo make install
-          cd ..
-
-      - name: Install Eigen
-        run: |
-          sudo apt install libeigen3-dev
-
-      - name: Install Boost
-        run: |
-          sudo apt-get install libboost-all-dev
-
-      - name: Install jsoncpp
-        run: |
-          sudo apt-get install libjsoncpp-dev
-
-      - name: Install libxml2
-        run: |
-          sudo apt-get install libxml2-dev
-
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            valgrind \
+            libeigen3-dev \
+            libboost-dev \
+            libjsoncpp-dev \
+            libxml2-dev
+
+      - name: Cache VTK dependency
+        id: cache-vtk
+        uses: actions/cache@v6
+        with:
+          path: ${{ github.workspace }}/vtk-install
+          key: ${{ runner.os }}-vtk-v9.7.2-minimal
+
+      - name: Install VTK from source
+        if: steps.cache-vtk.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch v9.7.2 https://github.com/Kitware/VTK.git
+          # only the modules biomesh includes, keeps the uncached build short
+          cmake -S VTK -B vtk-build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/vtk-install \
+            -DBUILD_TESTING=OFF \
+            -DVTK_GROUP_ENABLE_Rendering=DONT_WANT \
+            -DVTK_GROUP_ENABLE_StandAlone=DONT_WANT \
+            -DVTK_MODULE_ENABLE_VTK_FiltersCore=YES \
+            -DVTK_MODULE_ENABLE_VTK_FiltersExtraction=YES \
+            -DVTK_MODULE_ENABLE_VTK_IOLegacy=YES
+          cmake --build vtk-build --parallel "$(nproc)"
+          cmake --install vtk-build
 
       - name: Configure for Debug build
         run: |
             cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Debug \
-            -DCMAKE_CXX_FLAGS="-O0 -g -Wall"
+            -DCMAKE_CXX_FLAGS="-O0 -g -Wall" \
+            -DCMAKE_PREFIX_PATH="${{ github.workspace }}/vtk-install"
 
       - name: Compile
         run: |
-            cmake --build build
+            cmake --build build --parallel "$(nproc)"
 
       - name: Run Unit Tests
         run: |
             cd build
-            ctest --output-on-failure
+            ctest --output-on-failure -j$(nproc)
 
       - name: Run Valgrind
         run: |
           cd build
-          ctest -T memcheck
+          ctest -T memcheck -j$(nproc)
 
       - name: Package source with CPack
         run: |
