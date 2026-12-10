@@ -49,17 +49,23 @@ json_parser::export_fiber_grid_json (const T &fgrid,
   BIOMESH_LINFO ("Export fibers to JSON format begin.");
   std::vector<Json::Value> jfiber (fgrid.size ());
   for (unsigned ii = 0; ii < fgrid.size (); ++ii)
-    {
-      std::string fiber_name = "fiber" + std::to_string (ii);
-      for (unsigned jj = 0; jj < fgrid[ii].size (); ++jj)
-        {
-          jfiber[ii][jj]["x"] = fgrid[ii][jj]('x');
-          jfiber[ii][jj]["y"] = fgrid[ii][jj]('y');
-          jfiber[ii][jj]["z"] = fgrid[ii][jj]('z');
-        }
-      fiber_root[fiber_name] = jfiber[ii];
-      BIOMESH_ASSERT (!fiber_root.isNull ());
-    }
+  {
+    const auto &f = fgrid[ii];
+    Json::Value jf (Json::arrayValue);
+
+    for (unsigned jj = 0; jj < f.size (); ++jj)
+      {
+        const auto &v = f[jj];
+        Json::Value jv (Json::objectValue);
+        jv["x"] = v ('x');
+        jv["y"] = v ('y');
+        jv["z"] = v ('z');
+        jf.append (std::move (jv));
+      }
+
+    fiber_root["fiber" + std::to_string (ii)] = std::move (jf);
+    BIOMESH_ASSERT (!fiber_root.isNull ());
+  }
 
   /* Set directory for the JSON file. */
   std::string file_path

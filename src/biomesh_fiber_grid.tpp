@@ -72,7 +72,7 @@ fiber_grid<fiber, vertex>::generate_fiber_grid (const vector_field &vfield)
 }
 
 template <class fiber, class vertex>
-inline fiber
+inline const fiber &
 fiber_grid<fiber, vertex>::operator[] (int idx) const
 {
   return m_fiber_set[idx];

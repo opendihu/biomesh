@@ -80,7 +80,7 @@ public:
    *
    * @return The fiber at index 'idx'.
    */
-  fiber operator[] (int idx) const;
+  const fiber &operator[] (int idx) const;
 
   /**
    * Return the fiber count.
